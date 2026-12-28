@@ -1,0 +1,30 @@
+# Matrix build CI pipeline with cross-product expansion
+name: "Matrix Build Pipeline"
+
+jobs:
+  test-matrix:
+    needs: []
+    retries: 1
+    matrix:
+      os:
+        - ubuntu-latest
+        - macos-latest
+        - windows-latest
+      node:
+        - 16
+        - 18
+        - 20
+    steps:
+      - id: setup
+        name: "Setup ${{ matrix.os }} with Node ${{ matrix.node }}"
+        duration_seconds: 15.0
+        cache_key: "setup-${{ matrix.os }}-node${{ matrix.node }}-v1"
+
+  aggregate-results:
+    needs:
+      - test-matrix
+    retries: 0
+    steps:
+      - id: collect
+        name: "Collect test results from all platforms"
+        duration_seconds: 5.0

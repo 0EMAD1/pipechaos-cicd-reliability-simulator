@@ -1,0 +1,19 @@
+$ python -m pipechaos.cli --manifest fixtures/fanout_fanin.json --seed 42 --format mermaid
+flowchart LR
+    n0["setup (10.935s)"]
+    n1["lint (9.232s)"]
+    n2["security (19.151s)"]
+    n3["test (36.220s)"]
+    n4["release-gate (11.521s)"]
+    n0 --> n1
+    n0 --> n2
+    n0 --> n3
+    n1 --> n4
+    n2 --> n4
+    n3 --> n4
+    classDef critical stroke:#d93025,stroke-width:3px,fill:#fce8e6,color:#202124
+    class n0,n3,n4 critical
+    linkStyle 2 stroke:#d93025,stroke-width:3px
+    linkStyle 5 stroke:#d93025,stroke-width:3px
+
+Exit: 0

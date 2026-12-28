@@ -1,0 +1,41 @@
+{
+  "name": "Invalid Cycle Pipeline",
+  "jobs": {
+    "build": {
+      "needs": ["test"],
+      "timeout_minutes": 10,
+      "retries": 0,
+      "steps": [
+        {
+          "id": "compile",
+          "name": "Compile source code",
+          "duration_seconds": 5.0
+        }
+      ]
+    },
+    "test": {
+      "needs": ["package"],
+      "timeout_minutes": 5,
+      "retries": 1,
+      "steps": [
+        {
+          "id": "run-tests",
+          "name": "Run unit tests",
+          "duration_seconds": 3.0
+        }
+      ]
+    },
+    "package": {
+      "needs": ["build"],
+      "timeout_minutes": 5,
+      "retries": 0,
+      "steps": [
+        {
+          "id": "create-artifact",
+          "name": "Package build output",
+          "duration_seconds": 2.0
+        }
+      ]
+    }
+  }
+}

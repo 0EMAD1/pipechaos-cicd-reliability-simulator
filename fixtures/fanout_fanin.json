@@ -1,0 +1,145 @@
+{
+  "name": "Fan-Out Fan-In CI Pipeline",
+  "jobs": {
+    "setup": {
+      "needs": [],
+      "timeout_minutes": 5,
+      "retries": 1,
+      "cache_key": "workspace-deps-v1",
+      "steps": [
+        {
+          "id": "fetch-source",
+          "name": "Fetch source snapshot",
+          "duration_seconds": 3.5,
+          "timeout_minutes": 2,
+          "retries": 1,
+          "cache_key": "git-objects-v1"
+        },
+        {
+          "id": "install-dependencies",
+          "name": "Install locked dependencies",
+          "duration_seconds": 8.5,
+          "timeout_minutes": 4,
+          "retries": 2,
+          "cache_key": "deps-lock-v1"
+        }
+      ]
+    },
+    "lint": {
+      "needs": [
+        "setup"
+      ],
+      "timeout_minutes": 5,
+      "retries": 0,
+      "cache_key": "lint-rules-v1",
+      "steps": [
+        {
+          "id": "style-check",
+          "name": "Check source formatting",
+          "duration_seconds": 4.0,
+          "timeout_minutes": 2,
+          "retries": 0,
+          "cache_key": "linter-cache-v1"
+        },
+        {
+          "id": "type-check",
+          "name": "Run static type checks",
+          "duration_seconds": 6.0,
+          "timeout_minutes": 3,
+          "retries": 0
+        }
+      ]
+    },
+    "security": {
+      "needs": [
+        "setup"
+      ],
+      "timeout_minutes": 10,
+      "retries": 1,
+      "cache_key": "policy-db-v1",
+      "steps": [
+        {
+          "id": "dependency-audit",
+          "name": "Audit dependency manifests",
+          "duration_seconds": 11.0,
+          "timeout_minutes": 5,
+          "retries": 1,
+          "cache_key": "advisory-index-v1"
+        },
+        {
+          "id": "static-policy-scan",
+          "name": "Verify static policy rules",
+          "duration_seconds": 7.0,
+          "timeout_minutes": 4,
+          "retries": 0
+        }
+      ]
+    },
+    "test": {
+      "needs": [
+        "setup"
+      ],
+      "timeout_minutes": 15,
+      "retries": 2,
+      "cache_key": "test-suite-v1",
+      "steps": [
+        {
+          "id": "unit-tests",
+          "name": "Run unit test suite",
+          "duration_seconds": 14.5,
+          "timeout_minutes": 6,
+          "retries": 1,
+          "cache_key": "unit-cache-v1"
+        },
+        {
+          "id": "integration-tests",
+          "name": "Run offline integration suite",
+          "duration_seconds": 19.5,
+          "timeout_minutes": 8,
+          "retries": 2
+        },
+        {
+          "id": "coverage-report",
+          "name": "Aggregate coverage metrics",
+          "duration_seconds": 3.0,
+          "timeout_minutes": 2,
+          "retries": 0
+        }
+      ]
+    },
+    "release-gate": {
+      "needs": [
+        "lint",
+        "security",
+        "test"
+      ],
+      "timeout_minutes": 10,
+      "retries": 1,
+      "cache_key": "release-bundle-v1",
+      "steps": [
+        {
+          "id": "package-artifact",
+          "name": "Package release artifact",
+          "duration_seconds": 9.0,
+          "timeout_minutes": 5,
+          "retries": 1,
+          "cache_key": "dist-staging-v1"
+        },
+        {
+          "id": "verify-checksums",
+          "name": "Verify artifact checksums",
+          "duration_seconds": 2.5,
+          "timeout_minutes": 2,
+          "retries": 0
+        },
+        {
+          "id": "release-check",
+          "name": "Evaluate release gate criteria",
+          "duration_seconds": 1.5,
+          "timeout_minutes": 1,
+          "retries": 0
+        }
+      ]
+    }
+  }
+}

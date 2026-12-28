@@ -1,0 +1,93 @@
+# Synthetic linear CI workflow fixture for PipeChaos (Day 1)
+# Exercises checkout, lint, build, and test stages with cache_key, timeout_minutes, and retries.
+name: "Linear CI Pipeline"
+
+jobs:
+  checkout:
+    needs: []
+    timeout_minutes: 5
+    retries: 2
+    cache_key: "repo-source-v1"
+    steps:
+      - id: fetch-source
+        name: "Fetch source snapshot"
+        duration_seconds: 4.5
+        timeout_minutes: 2
+        retries: 2
+        cache_key: "git-objects-v1"
+      - id: verify-commit
+        name: "Verify commit metadata"
+        duration_seconds: 1.5
+        timeout_minutes: 1
+        retries: 0
+
+  lint:
+    needs:
+      - checkout
+    timeout_minutes: 10
+    retries: 1
+    cache_key: "lint-env-v1"
+    steps:
+      - id: restore-lint-cache
+        name: "Restore linter cache"
+        duration_seconds: 2.0
+        timeout_minutes: 2
+        retries: 1
+        cache_key: "lint-tools-v1"
+      - id: static-analysis
+        name: "Run static analysis"
+        duration_seconds: 9.5
+        timeout_minutes: 5
+        retries: 0
+      - id: format-check
+        name: "Check source formatting"
+        duration_seconds: 3.0
+        timeout_minutes: 2
+        retries: 0
+
+  build:
+    needs: [lint]
+    timeout_minutes: 15
+    retries: 1
+    cache_key: "build-artifacts-v1"
+    steps:
+      - id: install-deps
+        name: "Install offline dependencies"
+        duration_seconds: 8.0
+        timeout_minutes: 5
+        retries: 2
+        cache_key: "deps-wheelhouse-v1"
+      - id: compile-package
+        name: "Compile distribution package"
+        duration_seconds: 16.5
+        timeout_minutes: 8
+        retries: 1
+        cache_key: "build-cache-v1"
+      - id: verify-artifact
+        name: "Verify packaged archive"
+        duration_seconds: 3.5
+        timeout_minutes: 2
+        retries: 0
+
+  test:
+    needs: [build]
+    timeout_minutes: 20
+    retries: 1
+    cache_key: "test-fixtures-v1"
+    steps:
+      - id: unit-tests
+        name: "Run unit test suite"
+        duration_seconds: 18.0
+        timeout_minutes: 10
+        retries: 1
+        cache_key: "pytest-cache-v1"
+      - id: integration-tests
+        name: "Run local integration checks"
+        duration_seconds: 24.5
+        timeout_minutes: 12
+        retries: 2
+      - id: publish-report
+        name: "Write synthetic coverage summary"
+        duration_seconds: 2.5
+        timeout_minutes: 1.5
+        retries: 0
