@@ -1,0 +1,70 @@
+{
+  "scenarios": [
+    {
+      "name": "exit_code",
+      "faults": [
+        {
+          "type": "exit_code",
+          "job": "checkout",
+          "step": "fetch-source",
+          "probability": 1
+        }
+      ]
+    },
+    {
+      "name": "timeout",
+      "faults": [
+        {
+          "type": "timeout",
+          "job": "lint",
+          "step": "static-analysis",
+          "probability": 1
+        }
+      ]
+    },
+    {
+      "name": "io_latency",
+      "faults": [
+        {
+          "type": "io_latency",
+          "job": "lint",
+          "step": "restore-lint-cache",
+          "probability": 1
+        }
+      ]
+    },
+    {
+      "name": "cache_corruption",
+      "faults": [
+        {
+          "type": "cache_corruption",
+          "job": "build",
+          "step": "install-deps",
+          "probability": 1
+        }
+      ]
+    },
+    {
+      "name": "oom",
+      "faults": [
+        {
+          "type": "oom",
+          "job": "build",
+          "step": "compile-package",
+          "probability": 1
+        }
+      ]
+    },
+    {
+      "name": "skip_upstream",
+      "faults": [
+        {
+          "type": "skip_upstream",
+          "job": "test",
+          "step": "unit-tests",
+          "probability": 1
+        }
+      ]
+    }
+  ]
+}

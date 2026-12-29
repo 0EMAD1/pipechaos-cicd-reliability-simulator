@@ -93,6 +93,7 @@ def simulate_workflow(
     dag: WorkflowDAG,
     seed: int = 0,
     jitter_ratio: float = 0.15,
+    *, step_effects=None,
 ) -> dict[str, Any]:
     """Simulate workflow execution deterministically using an isolated RNG.
 
@@ -124,6 +125,7 @@ def simulate_workflow(
 
     end_by_job: dict[str, float] = {}
     needs_by_job: dict[str, list[str]] = {}
+    status_by_job: dict[str, str] = {}
     job_records: list[dict[str, Any]] = []
 
     for job_id in dag.topo_order:
@@ -145,10 +147,19 @@ def simulate_workflow(
         step_cursor = job_start
         step_records: list[dict[str, Any]] = []
 
+        job_status = "skipped" if any(status_by_job[dep] != "succeeded" for dep in job.needs) else "succeeded"
         for step in job.steps:
             nominal_duration = float(step.duration_seconds)
             factor = 1.0 + rng.uniform(-jitter, jitter)
             step_duration = max(_MIN_STEP_DURATION, round(nominal_duration * factor, 3))
+            events = []
+            step_status = "succeeded"
+            if job_status != "succeeded":
+                step_duration, step_status = 0, "skipped"
+            elif step_effects is not None:
+                step_duration, step_status, events = step_effects(job, step, step_duration)
+                if step_status == "failed":
+                    job_status = "failed"
             step_start = round(step_cursor, 3)
             step_end = round(step_start + step_duration, 3)
             step_cursor = step_end
@@ -164,12 +175,14 @@ def simulate_workflow(
                     "timeout_minutes": step.timeout_minutes,
                     "cache_key": step.cache_key,
                     "retries": step.retries,
-                    "status": "succeeded",
+                    "status": step_status,
+                    **({"faults":events} if events else {}),
                 }
             )
 
         job_end = round(step_cursor, 3)
         job_duration = round(job_end - job_start, 3)
+        status_by_job[job_id] = job_status
         end_by_job[job_id] = job_end
         needs_by_job[job_id] = list(job.needs)
 
@@ -185,7 +198,7 @@ def simulate_workflow(
                 "start_seconds": job_start,
                 "end_seconds": job_end,
                 "duration_seconds": job_duration,
-                "status": "succeeded",
+                "status": job_status,
                 "on_critical_path": False,
                 "steps": step_records,
             }

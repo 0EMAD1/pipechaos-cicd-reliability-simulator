@@ -37,6 +37,31 @@ flowchart LR
     D --> E[Emit JSON timeline or Mermaid flowchart]
 ```
 
+## Synthetic fault simulation
+
+Run a seeded batch from the repository root:
+
+    python -m pipechaos.cli --manifest fixtures/linear.yaml --chaos-suite fixtures/chaos_suite.json --seed 42 --trials 500
+
+Each scenario reports a failure rate, p50/p95/p99 duration deltas against paired baseline runs, and failure replay seeds. Use the same workflow, suite and jitter when replaying a seed:
+
+    python -m pipechaos.cli --manifest fixtures/linear.yaml --chaos-suite fixtures/chaos_suite.json --scenario oom --replay-seed 123
+
+Replace 123 with a seed from the summary. Without a chaos suite, the original timing and Mermaid commands still work.
+
+A suite has a scenarios list. Each scenario has a unique name and a list of faults. Specify type, job, step, and probability (0 to 1). A base job ID targets its matching matrix jobs. Use an expanded job ID for a single matrix job. Suites support JSON and the same YAML subset as workflow manifests.
+
+- exit_code simulates one transient failure. A step with retries configured attempts the work once more.
+- timeout adds a stall, bounds elapsed time at the configured timeout if available, and records exit 124.
+- io_latency scales the step duration.
+- cache_corruption adds time to simulate rebuilding a cache.
+- oom records exit 137.
+- skip_upstream records a missing required output and blocks downstream work.
+
+These are timing and failure models for synthetic data. They do not run CI instructions, use the network or terminate real processes.
+
+    python -m pytest -q
+
 <!-- MAD verified demos -->
 ## Verification and project evidence
 

@@ -20,6 +20,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
+from .chaos import load_suite, monte_carlo, trial
 from .dag import build_dag
 from .parser import (
     CycleError,
@@ -79,6 +80,10 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional output file path (UTF-8). Writes to stdout when omitted.",
     )
+    parser.add_argument("--chaos-suite", help="JSON or YAML file with synthetic fault scenarios.")
+    parser.add_argument("--trials", type=int, help="Run this many trials per scenario (default: 500 with a suite).")
+    parser.add_argument("--scenario", help="Run only the named scenario.")
+    parser.add_argument("--replay-seed", type=int, help="Replay one recorded seed. Requires --scenario.")
     return parser
 
 
@@ -113,6 +118,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    if not args.chaos_suite and any(value is not None for value in (args.trials,args.scenario,args.replay_seed)):
+        parser.error("chaos options require --chaos-suite")
+    if args.chaos_suite and args.output_format != "json":
+        parser.error("chaos output requires --format json")
+    if args.trials is not None and not 1 <= args.trials <= 1000:
+        parser.error("--trials must be between 1 and 1000")
+    if args.replay_seed is not None and (not args.scenario or args.trials is not None):
+        parser.error("--replay-seed requires --scenario and cannot be combined with --trials")
     if not math.isfinite(args.jitter) or args.jitter < 0.0:
         print(
             f"error: --jitter must be a finite number >= 0.0, got {args.jitter!r}",
@@ -151,6 +164,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     except PipeChaosError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+
+    if args.chaos_suite:
+        try:
+            scenarios = load_suite(args.chaos_suite, dag)
+            if args.scenario:
+                if args.scenario not in scenarios:
+                    raise ValueError("unknown scenario: " + args.scenario)
+                scenarios = {args.scenario:scenarios[args.scenario]}
+            if args.replay_seed is None:
+                outcome = monte_carlo(dag, scenarios, args.trials or 500, args.seed, args.jitter)
+            else:
+                outcome = trial(dag, scenarios[args.scenario], args.replay_seed, args.jitter)
+            rendered = json.dumps(outcome, indent=2, sort_keys=True, allow_nan=False) + "\n"
+        except (ValueError, PipeChaosError, OSError) as exc:
+            print(f"error: {exc}",file=sys.stderr)
+            return 2
+        try:
+            _write_output(rendered, args.output)
+        except OSError as exc:
+            print(f"error: {exc}",file=sys.stderr)
+            return 1
+        return 0
 
     try:
         timeline = simulate_workflow(dag, seed=args.seed, jitter_ratio=args.jitter)

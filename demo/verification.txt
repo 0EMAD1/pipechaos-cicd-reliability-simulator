@@ -1,29 +1,42 @@
-> python -m unittest discover -s tests -v
+> python -m pytest -q -p no:cacheprovider
 Exit: 0
-test_cycle_is_rejected_with_nonzero_exit (test_pipechaos.PipeChaosIntegrationTests.test_cycle_is_rejected_with_nonzero_exit) ... ok
-test_fan_in_waits_for_each_branch (test_pipechaos.PipeChaosIntegrationTests.test_fan_in_waits_for_each_branch) ... ok
-test_linear_pipeline_is_deterministic_and_its_graph_has_the_chain (test_pipechaos.PipeChaosIntegrationTests.test_linear_pipeline_is_deterministic_and_its_graph_has_the_chain) ... ok
-test_matrix_expands_nine_jobs_and_aggregates_after_all_of_them (test_pipechaos.PipeChaosIntegrationTests.test_matrix_expands_nine_jobs_and_aggregates_after_all_of_them) ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 1.244s
-
-OK
+.......                                                                  [100%]
+7 passed in 1.98s
 
 CLI demonstration (exit 0)
-flowchart LR
-    n0["setup (10.935s)"]
-    n1["lint (9.232s)"]
-    n2["security (19.151s)"]
-    n3["test (36.220s)"]
-    n4["release-gate (11.521s)"]
-    n0 --> n1
-    n0 --> n2
-    n0 --> n3
-    n1 --> n4
-    n2 --> n4
-    n3 --> n4
-    classDef critical stroke:#d93025,stroke-width:3px,fill:#fce8e6,color:#202124
-    class n0,n3,n4 critical
-    linkStyle 2 stroke:#d93025,stroke-width:3px
-    linkStyle 5 stroke:#d93025,stroke-width:3px
+{
+  "scenarios": {
+    "oom": {
+      "duration_delta_seconds": {
+        "p50": -48.391,
+        "p95": -44.614,
+        "p99": -43.549
+      },
+      "failure_rate": 1.0,
+      "failure_replay_seeds": [
+        1026847926404610461,
+        6839596180442651345,
+        2258728696626565719,
+        1287010195568088798,
+        945351111358374057,
+        6831454145019129197,
+        5030118478018109776,
+        5446332115853614978,
+        293143515607798169,
+        864186096263678574,
+        2145917995920697483,
+        5552642720119322321,
+        5176572018665656243,
+        6604115266222097961,
+        6468581141273039753,
+        3869387381345962230,
+        4143222138124291040,
+        2565856380474498476,
+        8017880294935156107,
+        6998762617471362847
+      ]
+    }
+  },
+  "seed": 42,
+  "trials": 20
+}
