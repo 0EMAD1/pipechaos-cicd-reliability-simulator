@@ -1,39 +1,13 @@
-$ python -m pipechaos.cli --manifest fixtures/linear.yaml --chaos-suite fixtures/chaos_suite.json --seed 42 --trials 20 --scenario oom
-{
-  "scenarios": {
-    "oom": {
-      "duration_delta_seconds": {
-        "p50": -48.391,
-        "p95": -44.614,
-        "p99": -43.549
-      },
-      "failure_rate": 1.0,
-      "failure_replay_seeds": [
-        1026847926404610461,
-        6839596180442651345,
-        2258728696626565719,
-        1287010195568088798,
-        945351111358374057,
-        6831454145019129197,
-        5030118478018109776,
-        5446332115853614978,
-        293143515607798169,
-        864186096263678574,
-        2145917995920697483,
-        5552642720119322321,
-        5176572018665656243,
-        6604115266222097961,
-        6468581141273039753,
-        3869387381345962230,
-        4143222138124291040,
-        2565856380474498476,
-        8017880294935156107,
-        6998762617471362847
-      ]
-    }
-  },
-  "seed": 42,
-  "trials": 20
-}
+$ python -m pipechaos.telemetry --manifest fixtures/fanout_fanin.json --format findings
+[
+  {
+    "type": "single_point_failure",
+    "target": "lint",
+    "span_ids": [
+      "d49df2cbb0715324"
+    ],
+    "remediation": "Add a bounded retry for transient failures or isolate downstream work."
+  }
+]
 
 Exit: 0

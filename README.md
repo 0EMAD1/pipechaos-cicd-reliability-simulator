@@ -62,6 +62,17 @@ These are timing and failure models for synthetic data. They do not run CI instr
 
     python -m pytest -q
 
+## Offline telemetry and reliability
+
+    python -m pipechaos.telemetry --manifest fixtures/linear.yaml --format jsonl
+    python -m pipechaos.telemetry --manifest fixtures/linear.yaml --format prometheus --output metrics.prom
+    python -m pipechaos.telemetry --timeline replay.json --format spans --output spans.json
+    python -m pipechaos.telemetry --timeline first.json --timeline second.json --timeline third.json --format findings
+
+Use the original simulation or chaos replay CLI to produce timeline JSON. The span export uses the OpenTelemetry JSON structure and reconstructs a workflow, its jobs, steps, and simulated retry attempts. Span timestamps are simulated offsets. Prometheus output is local text. Findings cite exported span IDs. Variance requires at least three successful observations for the same step. Findings are heuristics for synthetic workloads.
+
+Run the regression and telemetry tests with `python -m pytest -q`.
+
 <!-- MAD verified demos -->
 ## Verification and project evidence
 
