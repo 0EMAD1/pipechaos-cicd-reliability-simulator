@@ -115,6 +115,10 @@ def _write_output(rendered: str, output_path_str: str | None) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the PipeChaos CLI and return process exit code (0, 1, or 2)."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0]=="compare":
+        from .compare import main as compare_main
+        return compare_main(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
 

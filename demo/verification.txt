@@ -1,16 +1,46 @@
 > python -m pytest -q -p no:cacheprovider
 Exit: 0
-..........                                                               [100%]
-10 passed in 1.89s
+...............                                                          [100%]
+15 passed in 4.31s
 
 CLI demonstration (exit 0)
-[
-  {
-    "type": "single_point_failure",
-    "target": "lint",
-    "span_ids": [
-      "d49df2cbb0715324"
-    ],
-    "remediation": "Add a bounded retry for transient failures or isolate downstream work."
-  }
-]
+{
+  "baseline": {
+    "blast_radius": 0.0,
+    "p95_duration_seconds": 76.516,
+    "slo_pass_rate": 1.0,
+    "wasted_runner_minutes": 0.0
+  },
+  "candidate": {
+    "blast_radius": 0.0,
+    "p95_duration_seconds": 50.769,
+    "slo_pass_rate": 1.0,
+    "wasted_runner_minutes": 0.0
+  },
+  "checks": {
+    "blast_radius": true,
+    "p95_duration_seconds": true,
+    "slo_pass_rate": true,
+    "wasted_runner_minutes": true
+  },
+  "difference": {
+    "blast_radius": 0.0,
+    "p95_duration_seconds": -25.747,
+    "slo_pass_rate": 0.0,
+    "wasted_runner_minutes": 0.0
+  },
+  "passed": true,
+  "scenarios": [
+    "transient preparation failure"
+  ],
+  "schema_version": 1,
+  "seed": 42,
+  "slo_seconds": 120,
+  "thresholds": {
+    "blast_radius": 0,
+    "p95_duration_seconds": 0,
+    "slo_pass_rate": 0,
+    "wasted_runner_minutes": 0
+  },
+  "trials_per_scenario": 40
+}

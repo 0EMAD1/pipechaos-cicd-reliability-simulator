@@ -73,6 +73,16 @@ Use the original simulation or chaos replay CLI to produce timeline JSON. The sp
 
 Run the regression and telemetry tests with `python -m pytest -q`.
 
+## Offline CI gate
+
+Compare two synthetic workflow manifests using the same chaos suite and trial seeds.
+
+    python -m pipechaos.cli compare --baseline fixtures/baseline_timeouts.json --candidate fixtures/candidate_timeouts.json --chaos-suite fixtures/compare_suite.json --trials 40 --seed 42 --max-p95-increase 8
+
+The JSON report shows candidate-minus-baseline changes. The SLO pass rate requires a successful run within --slo-seconds (120 by default). Blast radius is the average number of failed or skipped jobs. Wasted runner-minutes are the average job minutes spent on unsuccessful runs. P95 uses the nearest-rank percentile. All four gates default to zero allowed regression. The timeout/retry fixture permits up to eight seconds of extra p95 because recovered work takes time. The other examples compare a split bottleneck and a cache-related timing improvement using explicit synthetic step durations.
+
+The gate exits 0 for pass, 1 for a threshold regression, 2 for invalid input and 3 for a workflow cycle. Use --output to write the same report to a local file. A shared fault selector must resolve in both manifests.
+
 <!-- MAD verified demos -->
 ## Verification and project evidence
 

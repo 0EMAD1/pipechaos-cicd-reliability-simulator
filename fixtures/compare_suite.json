@@ -1,0 +1,15 @@
+{
+  "scenarios": [
+    {
+      "name": "transient preparation failure",
+      "faults": [
+        {
+          "type": "exit_code",
+          "job": "run",
+          "step": "prepare",
+          "probability": 0.35
+        }
+      ]
+    }
+  ]
+}

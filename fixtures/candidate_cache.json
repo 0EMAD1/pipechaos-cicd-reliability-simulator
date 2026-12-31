@@ -1,0 +1,39 @@
+{
+  "name": "candidate cache",
+  "jobs": {
+    "run": {
+      "needs": [],
+      "steps": [
+        {
+          "id": "prepare",
+          "name": "prepare",
+          "duration_seconds": 5,
+          "retries": 1
+        },
+        {
+          "id": "validate",
+          "name": "validate",
+          "duration_seconds": 8,
+          "cache_key": "validate-v2"
+        }
+      ]
+    },
+    "package": {
+      "needs": [
+        "run"
+      ],
+      "steps": [
+        {
+          "id": "package",
+          "name": "package",
+          "duration_seconds": 25
+        },
+        {
+          "id": "verify",
+          "name": "verify",
+          "duration_seconds": 30
+        }
+      ]
+    }
+  }
+}

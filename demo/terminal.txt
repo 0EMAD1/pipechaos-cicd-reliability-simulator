@@ -1,13 +1,43 @@
-$ python -m pipechaos.telemetry --manifest fixtures/fanout_fanin.json --format findings
-[
-  {
-    "type": "single_point_failure",
-    "target": "lint",
-    "span_ids": [
-      "d49df2cbb0715324"
-    ],
-    "remediation": "Add a bounded retry for transient failures or isolate downstream work."
-  }
-]
+$ python -m pipechaos.cli compare --baseline fixtures/baseline_bottleneck.json --candidate fixtures/candidate_bottleneck.json --chaos-suite fixtures/compare_suite.json --trials 40 --seed 42
+{
+  "baseline": {
+    "blast_radius": 0.0,
+    "p95_duration_seconds": 76.516,
+    "slo_pass_rate": 1.0,
+    "wasted_runner_minutes": 0.0
+  },
+  "candidate": {
+    "blast_radius": 0.0,
+    "p95_duration_seconds": 50.769,
+    "slo_pass_rate": 1.0,
+    "wasted_runner_minutes": 0.0
+  },
+  "checks": {
+    "blast_radius": true,
+    "p95_duration_seconds": true,
+    "slo_pass_rate": true,
+    "wasted_runner_minutes": true
+  },
+  "difference": {
+    "blast_radius": 0.0,
+    "p95_duration_seconds": -25.747,
+    "slo_pass_rate": 0.0,
+    "wasted_runner_minutes": 0.0
+  },
+  "passed": true,
+  "scenarios": [
+    "transient preparation failure"
+  ],
+  "schema_version": 1,
+  "seed": 42,
+  "slo_seconds": 120,
+  "thresholds": {
+    "blast_radius": 0,
+    "p95_duration_seconds": 0,
+    "slo_pass_rate": 0,
+    "wasted_runner_minutes": 0
+  },
+  "trials_per_scenario": 40
+}
 
 Exit: 0
