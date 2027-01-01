@@ -83,6 +83,22 @@ The JSON report shows candidate-minus-baseline changes. The SLO pass rate requir
 
 The gate exits 0 for pass, 1 for a threshold regression, 2 for invalid input and 3 for a workflow cycle. Use --output to write the same report to a local file. A shared fault selector must resolve in both manifests.
 
+## Resilience Explorer
+
+Run the bundled demo and open the resulting index.html in a browser:
+
+    python -m pipechaos.cli demo --output output/pipechaos-demo
+
+The HTML works offline. Use the replay selector to switch from the baseline to bundled runs. The report includes a job dependency table, a Gantt-style timeline with expandable step details, a scenario impact heatmap, duration sparklines, a gate comparison, and reliability findings with span IDs. Job bars use actual simulated durations. The demo also writes JSON timelines and comparisons, JSONL events, Prometheus text, and an OpenTelemetry JSON span export.
+
+To export a report for a particular recorded seed, include it when generating the report:
+
+    python -m pipechaos.cli report --manifest fixtures/linear.yaml --chaos-suite fixtures/chaos_suite.json --comparison output/pipechaos-demo/compare-bottleneck.json --replay-seed 123 --output explorer.html
+
+Replace 123 with a recorded replay seed. The standalone page selects runs already included at generation time. The report compares the bundled bottleneck pair separately from the linear workflow shown in the timeline.
+
+    python -m pytest -q
+
 <!-- MAD verified demos -->
 ## Verification and project evidence
 
@@ -90,6 +106,13 @@ The sandbox tests passed. [Read the verification transcript](demo/verification.t
 
 The demonstration below was captured from the running project in the Docker sandbox.
 
-![Verified demonstration: screen-cli](demo/screen-cli.png)
+![Verified demonstration: interaction-1](demo/interaction-1.png)
 
-- [terminal.txt](demo/terminal.txt)
+![Verified demonstration: interaction-2](demo/interaction-2.png)
+
+![Verified demonstration: interaction-3](demo/interaction-3.png)
+
+![Verified demonstration: interaction-4](demo/interaction-4.png)
+
+![Verified demonstration: screen-1](demo/screen-1.png)
+

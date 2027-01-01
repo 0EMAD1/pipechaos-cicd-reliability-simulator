@@ -119,6 +119,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if argv and argv[0]=="compare":
         from .compare import main as compare_main
         return compare_main(argv[1:])
+    if argv and argv[0]=="report":
+        from .report import main as report_main
+        return report_main(argv[1:])
+    if argv and argv[0]=="demo":
+        from .demo import main as demo_main
+        return demo_main(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
 

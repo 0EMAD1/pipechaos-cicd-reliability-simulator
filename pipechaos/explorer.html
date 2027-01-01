@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PipeChaos Resilience Explorer</title>
+<style>
+:root{color-scheme:light;--ink:#132a36;--muted:#4d6671;--line:#d2dfdf;--paper:#f1f6f4}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1200px,94vw);margin:0 auto 64px;display:grid;gap:14px;grid-template-columns:1fr 1.5fr}
+header{background:#102934;color:#fff;padding:44px max(3vw,calc((100vw - 1200px)/2));margin-bottom:24px}
+h1{font-size:clamp(34px,5vw,55px);line-height:1.07;margin:5px 0 12px;letter-spacing:-.04em}h2{margin:0 0 6px;font-size:25px}h3{margin:0 0 6px}
+p{margin:0 0 10px}header p{color:#bcddd3;margin:0}section{background:white;border:1px solid var(--line);border-radius:20px;padding:22px;min-width:0}
+.wide{grid-column:1/-1}.hint{color:var(--muted)}.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,select{font:inherit;color:var(--ink);border:1px solid #9bb4b4;background:#f6f9f9;border-radius:9px;padding:8px 13px}
+select{max-width:100%}button:not(:disabled){cursor:pointer}button:disabled{opacity:.45}
+.bar-row{display:grid;grid-template-columns:minmax(105px,1fr) 3fr minmax(54px,auto);align-items:center;gap:8px;margin:7px 0;font-size:13px}
+.bar-row span:first-child{overflow-wrap:anywhere}.track{background:#eaf1ef;border-radius:5px;position:relative;height:17px}
+.bar{position:absolute;background:#24816e;height:100%;border-radius:5px}.failed{background:#b44947}.skipped{background:#8a8175}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:13px}dt{font-weight:700}dd{margin:0;overflow-wrap:anywhere}
+details{padding:10px 0;border-top:1px solid var(--line)}summary{cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{color:var(--muted)}.scroll{overflow:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.card{border:1px solid var(--line);border-radius:14px;padding:12px}
+.spark{width:100%;height:32px;display:block;margin-top:5px}code{overflow-wrap:anywhere}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><p id="workflow"></p><h1>Resilience Explorer</h1><p>Offline CI simulation, fault replays and regression checks.</p></header>
+<main>
+<section class="wide"><h2>Execution timeline</h2>
+<p id="run-summary" class="hint" aria-live="polite"></p>
+<div class="buttons"><label for="run">Replay</label><select id="run"></select><button id="next-run">Next replay</button></div>
+<div id="waterfall"></div><div id="job-detail"></div></section>
+<section><h2>Job dependencies</h2><p class="hint">Rows follow the execution order.</p><div id="graph"></div></section>
+<section><h2>Scenario impact</h2><p class="hint">Cells count failed or skipped jobs. Lines show duration by trial.</p><div class="scroll" id="scenarios"></div></section>
+<section class="wide"><h2>Baseline vs. candidate</h2><div id="comparison"></div></section>
+<section class="wide"><h2>Reliability findings</h2><div id="findings"></div></section>
+</main>
+<script id="payload" type="application/json">__PIPECHAOS_DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.querySelector("#payload").textContent);
+const target=id=>document.getElementById(id);
+function make(tag,text,klass){
+ const node=document.createElement(tag);
+ if(text!==undefined)node.textContent=text;
+ if(klass)node.className=klass;
+ return node;
+}
+function table(parent,headings){
+ const t=make("table"), head=make("thead"), row=make("tr");
+ headings.forEach(s=>{const th=make("th",s);th.scope="col";row.append(th);});
+ head.append(row);t.append(head);const body=make("tbody");t.append(body);parent.append(t);return body;
+}
+target("workflow").textContent=data.name;
+const select=target("run");
+data.runs.forEach((run,i)=>{const option=make("option",run.label);option.value=i;select.append(option);});
+function drawRun(){
+ const run=data.runs[Number(select.value)], timeline=run.timeline;
+ target("run-summary").textContent=run.label+" | "+timeline.total_duration_seconds+" s";
+ const chart=target("waterfall"), details=target("job-detail");
+ chart.replaceChildren();details.replaceChildren();
+ const total=Math.max(0.001,timeline.total_duration_seconds);
+ timeline.jobs.forEach(job=>{
+  const row=make("div",undefined,"bar-row"), track=make("div",undefined,"track"), bar=make("div",undefined,"bar "+job.status);
+  bar.style.left=100*job.start_seconds/total+"%";bar.style.width=100*job.duration_seconds/total+"%";
+  track.append(bar);row.append(make("span",job.id),track,make("span",job.duration_seconds+" s"));chart.append(row);
+  const item=make("details"), list=make("dl");
+  item.append(make("summary",job.id+" | "+job.status));
+  job.steps.forEach(step=>{
+   const faults=(step.faults||[]).map(f=>f.type+(f.recovered?" (recovered)":"")).join(", ");
+   list.append(make("dt",step.id),make("dd",step.duration_seconds+" s | "+step.status+(faults?" | "+faults:"")));
+  });
+  item.append(list);details.append(item);
+ });
+}
+select.addEventListener("change",drawRun);
+const next=target("next-run");next.disabled=data.runs.length<2;
+next.addEventListener("click",()=>{select.selectedIndex=(select.selectedIndex+1)%data.runs.length;drawRun();});
+drawRun();
+const deps=table(target("graph"),["Job","Depends on"]);
+data.graph.forEach(job=>{const row=make("tr");row.append(make("td",job.id),make("td",job.needs.join(", ")||"Starts immediately"));deps.append(row);});
+function sparkline(values){
+ const ns="http://www.w3.org/2000/svg", svg=document.createElementNS(ns,"svg"), line=document.createElementNS(ns,"polyline");
+ const low=Math.min(...values), high=Math.max(...values), span=high-low||1;
+ svg.setAttribute("viewBox","0 0 140 32");svg.setAttribute("class","spark");svg.setAttribute("role","img");
+ svg.setAttribute("aria-label","Duration trend, from "+low+" to "+high+" seconds");
+ line.setAttribute("points",values.map((v,i)=>[1+i*138/Math.max(1,values.length-1),30-28*(v-low)/span].join(",")).join(" "));
+ line.setAttribute("fill","none");line.setAttribute("stroke","#126b57");line.setAttribute("stroke-width","2");svg.append(line);return svg;
+}
+if(data.scenarios.length){
+ const jobs=data.graph.map(job=>job.id), body=table(target("scenarios"),["Scenario","Failed",...jobs]);
+ data.scenarios.forEach(scenario=>{
+  const tr=make("tr"), label=make("td",scenario.name);
+  label.append(sparkline(scenario.durations));tr.append(label,make("td",scenario.failures+"/"+scenario.trials));
+  jobs.forEach(job=>{
+   const value=scenario.affected[job], td=make("td",String(value));
+   td.style.background="rgba(178,54,54,"+(value/scenario.trials)*0.28+")";tr.append(td);
+  });
+  body.append(tr);
+ });
+}else target("scenarios").append(make("p","Supply a chaos suite to compare fault scenarios."));
+const diff=data.comparison;
+if(diff){
+ const labels={slo_pass_rate:"SLO pass rate",p95_duration_seconds:"P95 duration (s)",blast_radius:"Blast radius",wasted_runner_minutes:"Wasted runner minutes"};
+ target("comparison").append(make("p",diff.passed?"Gate passed":"Gate failed","hint"));
+ const cards=make("div",undefined,"cards");
+ Object.keys(labels).forEach(key=>{
+  const card=make("div",undefined,"card");
+  card.append(make("h3",labels[key]),make("div","Baseline "+diff.baseline[key]),make("div","Candidate "+diff.candidate[key]),
+              make("div","Change "+diff.difference[key]+" | "+(diff.checks[key]?"pass":"fail"),"hint"));
+  cards.append(card);
+ });
+ target("comparison").append(cards);
+}else target("comparison").append(make("p","Supply a compare report to show baseline and candidate results."));
+if(data.findings.length){
+ data.findings.forEach(finding=>{
+  const item=make("details");
+  item.append(make("summary",finding.type.replaceAll("_"," ")+" | "+finding.target),make("p",finding.remediation),make("code",finding.span_ids.join(", ")));
+  target("findings").append(item);
+ });
+}else target("findings").append(make("p","No findings in the bundled runs."));
+</script>
+</body></html>
+
